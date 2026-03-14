@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Resta Um - Frota</title>
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body{
+    background:#061427;
+    color:white;
+    font-family:Arial, sans-serif;
+    text-align:center;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 10px;
+    margin: 0;
+}
+
+h1{
+    color:#00e5ff;
+    font-size: clamp(20px, 6vw, 36px);
+    margin: 10px 0;
+}
+
+#gameInfo {
+    display: flex;
+    gap: 20px;
+    margin: 10px 0;
+    font-size: clamp(14px, 4vw, 18px);
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+#board{
+    display:grid;
+    grid-template-columns:repeat(7, minmax(35px, 1fr));
+    gap: min(5px, 1.5vw);
+    justify-content:center;
+    margin: 10px auto;
+    width: 100%;
+    max-width: 500px;
+    padding: 10px;
+}
+
+.hole{
+    aspect-ratio: 1 / 1;
+    width: 100%;
+    border-radius:50%;
+    background:#0d2242;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    transition: all 0.2s;
+}
+
+.piece{
+    width: 70%;
+    height: 70%;
+    border-radius:50%;
+    background:gold;
+    box-shadow:inset 0 0 5px rgba(0,0,0,0.3);
+}
+
+.hole.selected .piece{
+    outline: 3px solid red;
+    outline-offset: -3px;
+}
+
+.hole.empty{
+    background:#0d2242;
+}
+
+.hole.hidden{
+    visibility:hidden;
+    pointer-events: none;
+}
+
+#gameOver{
+    position:fixed;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    background:rgba(0,0,0,0.95);
+    padding: clamp(20px, 8vw, 40px);
+    border-radius:20px;
+    border:3px solid gold;
+    z-index:1000;
+    display:none;
+    width: 90%;
+    max-width: 400px;
+    text-align: center;
+}
+
+#gameOver h2{
+    color:gold;
+    font-size: clamp(24px, 8vw, 36px);
+    margin:0 0 10px 0;
+}
+
+#gameOver p{
+    font-size: clamp(14px, 4vw, 18px);
+    margin:10px 0;
+}
+
+#gameOver button{
+    margin-top:20px;
+    padding: clamp(10px, 3vw, 15px) clamp(20px, 6vw, 30px);
+    font-size: clamp(14px, 4vw, 18px);
+    background:gold;
+    border:none;
+    border-radius:10px;
+    font-weight:bold;
+    cursor:pointer;
+    color:#061427;
+    width: auto;
+    min-width: 150px;
+}
+
+button{
+    margin:15px 0;
+    padding: clamp(10px, 3vw, 15px) clamp(20px, 6vw, 30px);
+    font-size: clamp(14px, 4vw, 18px);
+    background:#00e5ff;
+    border:none;
+    border-radius:10px;
+    font-weight:bold;
+    cursor:pointer;
+    min-width: 150px;
+}
+
+#pieceCounter{
+    margin:5px 0;
+    font-size: clamp(14px, 4vw, 18px);
+    color:#00e5ff;
+}
+
+.victory-message {
+    color: gold;
+    font-size: clamp(18px, 5vw, 24px);
+    animation: pulse 1.5s infinite;
+}
+
+#stats {
+    margin: 10px 0;
+    font-size: clamp(12px, 3vw, 16px);
+    color: #00e5ff;
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+    body {
+        padding: 5px;
+    }
+    
+    h1 {
+        margin: 5px 0;
+        font-size: 20px;
+    }
+    
+    #board {
+        max-width: 400px;
+        gap: 3px;
+    }
+    
+    button {
+        margin: 5px 0;
+        padding: 8px 16px;
+    }
+}
+
+@media (max-width: 380px) {
+    #board {
+        gap: 3px;
+        padding: 5px;
+    }
+    
+    #gameInfo {
+        gap: 10px;
+    }
+}
+</style>
+</head>
+<body>
+
+<h1>🚚Resta Um Do Motorista🚚</h1>
+
+<div id="gameInfo">
+    <div>⏱️ Tempo: <span id="tempo">0</span>s</div>
+    <div id="pieceCounter">Peças: <span id="piecesLeft">32</span></div>
+</div>
+
+<div id="stats">
+    <span>🏆 Vitórias: <span id="wins">0</span></span>
+    <span style="margin-left: 20px;">🎮 Partidas: <span id="matches">0</span></span>
+</div>
+
+<div id="board"></div>
+
+<button onclick="resetGame()">🔄 Nova Partida</button>
+
+<div id="gameOver">
+    <h2 id="gameOverTitle">GAME OVER</h2>
+    <p id="gameOverMessage" class="victory-message"></p>
+    <p>⏱️ Tempo: <span id="gameOverTime">0</span>s</p>
+    <p>🎯 Peças restantes: <span id="gameOverPieces">0</span></p>
+    <button onclick="resetGame()">Jogar Novamente</button>
+</div>
+
+<audio id="jump" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_115b9b7f41.mp3"></audio>
+
+<script>
+let board = [];
+let selectedPiece = null;
+let tempo = 0;
+let timer;
+let gameActive = true;
+
+// Estatísticas salvas no celular
+let vitorias = localStorage.getItem('restaUm_vitorias') || 0;
+let partidas = localStorage.getItem('restaUm_partidas') || 0;
+
+document.getElementById('wins').innerText = vitorias;
+document.getElementById('matches').innerText = partidas;
+
+// Tabuleiro inicial (1 = peça, 0 = vazio, null = fora do jogo)
+const INITIAL_BOARD = [
+    [null, null, 1, 1, 1, null, null],
+    [null, null, 1, 1, 1, null, null],
+    [1, 1, 1, 1, 1, 1, 1],
+    [1, 1, 1, 0, 1, 1, 1],
+    [1, 1, 1, 1, 1, 1, 1],
+    [null, null, 1, 1, 1, null, null],
+    [null, null, 1, 1, 1, null, null]
+];
+
+function startTimer(){
+    clearInterval(timer);
+    tempo = 0;
+    document.getElementById("tempo").innerText = "0";
+    timer = setInterval(() => {
+        if(gameActive){
+            tempo++;
+            document.getElementById("tempo").innerText = tempo;
+        }
+    }, 1000);
+}
+
+function countPieces(){
+    let count = 0;
+    for(let row = 0; row < 7; row++){
+        for(let col = 0; col < 7; col++){
+            if(board[row][col] === 1){
+                count++;
+            }
+        }
+    }
+    return count;
+}
+
+function updatePieceCounter(){
+    const pieces = countPieces();
+    document.getElementById("piecesLeft").innerText = pieces;
+    return pieces;
+}
+
+function checkForValidMoves(){
+    for(let fromRow = 0; fromRow < 7; fromRow++){
+        for(let fromCol = 0; fromCol < 7; fromCol++){
+            if(board[fromRow][fromCol] === 1){
+                const directions = [
+                    {rowDiff: -2, colDiff: 0},
+                    {rowDiff: 2, colDiff: 0},
+                    {rowDiff: 0, colDiff: -2},
+                    {rowDiff: 0, colDiff: 2}
+                ];
+                
+                for(let dir of directions){
+                    const toRow = fromRow + dir.rowDiff;
+                    const toCol = fromCol + dir.colDiff;
+                    
+                    if(toRow >= 0 && toRow < 7 && toCol >= 0 && toCol < 7 && board[toRow][toCol] !== null){
+                        if(board[toRow][toCol] === 0){
+                            const middleRow = fromRow + dir.rowDiff/2;
+                            const middleCol = fromCol + dir.colDiff/2;
+                            
+                            if(board[middleRow][middleCol] === 1){
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return false;
+}
+
+function showGameOver(){
+    gameActive = false;
+    const pieces = countPieces();
+    const message = document.getElementById("gameOverMessage");
+    const title = document.getElementById("gameOverTitle");
+    
+    // Registrar partida
+    partidas++;
+    localStorage.setItem('restaUm_partidas', partidas);
+    document.getElementById('matches').innerText = partidas;
+    
+    if(pieces === 1){
+        title.innerHTML = "🎉PARABÉNS!🎉";
+        message.innerHTML = "⭐ VOCÊ VENCEU! ⭐<br>Conseguiu deixar apenas UMA peça!";
+        
+        // Registrar vitória
+        vitorias++;
+        localStorage.setItem('restaUm_vitorias', vitorias);
+        document.getElementById('wins').innerText = vitorias;
+    } else {
+        title.innerHTML = "GAME OVER";
+        message.innerHTML = "😞 Não há mais movimentos possíveis...";
+    }
+    
+    document.getElementById("gameOverTime").innerText = tempo;
+    document.getElementById("gameOverPieces").innerText = pieces;
+    document.getElementById("gameOver").style.display = "block";
+}
+
+function createBoard(){
+    const boardDiv = document.getElementById("board");
+    boardDiv.innerHTML = "";
+    
+    board = JSON.parse(JSON.stringify(INITIAL_BOARD));
+    selectedPiece = null;
+    gameActive = true;
+    document.getElementById("gameOver").style.display = "none";
+    
+    for(let row = 0; row < 7; row++){
+        for(let col = 0; col < 7; col++){
+            const cell = document.createElement("div");
+            cell.className = "hole";
+            cell.dataset.row = row;
+            cell.dataset.col = col;
+            
+            if(board[row][col] === null){
+                cell.classList.add("hidden");
+            } else {
+                cell.addEventListener("click", () => handleCellClick(row, col));
+            }
+            
+            boardDiv.appendChild(cell);
+        }
+    }
+    
+    renderBoard();
+    updatePieceCounter();
+}
+
+function renderBoard(){
+    const holes = document.querySelectorAll(".hole:not(.hidden)");
+    
+    holes.forEach(hole => {
+        const row = parseInt(hole.dataset.row);
+        const col = parseInt(hole.dataset.col);
+        
+        hole.innerHTML = "";
+        hole.classList.remove("selected", "empty");
+        
+        if(board[row][col] === 1){
+            const piece = document.createElement("div");
+            piece.className = "piece";
+            hole.appendChild(piece);
+            
+            if(selectedPiece && selectedPiece.row === row && selectedPiece.col === col){
+                hole.classList.add("selected");
+            }
+        } else if(board[row][col] === 0){
+            hole.classList.add("empty");
+        }
+    });
+}
+
+function handleCellClick(row, col){
+    if(!gameActive) return;
+    
+    if(board[row][col] === 1){
+        if(selectedPiece){
+            if(selectedPiece.row === row && selectedPiece.col === col){
+                selectedPiece = null;
+            } else {
+                selectedPiece = {row, col};
+            }
+        } else {
+            selectedPiece = {row, col};
+        }
+        renderBoard();
+    }
+    else if(board[row][col] === 0 && selectedPiece){
+        if(tryMove(selectedPiece.row, selectedPiece.col, row, col)){
+            document.getElementById("jump").play();
+            selectedPiece = null;
+            renderBoard();
+            
+            const piecesLeft = updatePieceCounter();
+            
+            if(piecesLeft === 1){
+                showGameOver();
+            } else if(!checkForValidMoves()){
+                showGameOver();
+            }
+        }
+    }
+}
+
+function tryMove(fromRow, fromCol, toRow, toCol){
+    if(board[toRow][toCol] !== 0) return false;
+    
+    const rowDiff = toRow - fromRow;
+    const colDiff = toCol - fromCol;
+    
+    if(colDiff === 0 && Math.abs(rowDiff) === 2){
+        const middleRow = fromRow + rowDiff/2;
+        
+        if(board[middleRow][fromCol] === 1){
+            board[fromRow][fromCol] = 0;
+            board[middleRow][fromCol] = 0;
+            board[toRow][toCol] = 1;
+            return true;
+        }
+    }
+    
+    if(rowDiff === 0 && Math.abs(colDiff) === 2){
+        const middleCol = fromCol + colDiff/2;
+        
+        if(board[fromRow][middleCol] === 1){
+            board[fromRow][fromCol] = 0;
+            board[fromRow][middleCol] = 0;
+            board[toRow][toCol] = 1;
+            return true;
+        }
+    }
+    
+    return false;
+}
+
+function resetGame(){
+    createBoard();
+    startTimer();
+}
+
+resetGame();
+</script>
+
+</body>
+</html>
